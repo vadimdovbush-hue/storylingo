@@ -1185,9 +1185,8 @@ function speak(text, rate) {
   if (!window.speechSynthesis) return;
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  const langMap = { uk: 'uk-UA', es: 'es-ES' };
-  u.lang = langMap[appLang] || 'en-US'; u.rate = rate || speechRate;
-  const v = getBestVoice(voiceGender, appLang);
+  u.lang = 'en-US'; u.rate = rate || speechRate;
+  const v = getBestVoice(voiceGender, 'en');
   if (v) u.voice = v;
   window.speechSynthesis.speak(u);
 }
