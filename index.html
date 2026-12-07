@@ -492,9 +492,9 @@ hr.dv{max-width:780px;margin:0 auto 44px;border:none;border-top:1px solid var(--
               <option value="8">8× each word</option>
             </select>
           </div>
-          <div class="sg"><label>Translation & voice</label>
+          <div class="sg"><label>Story language</label>
             <select id="slang" onchange="appLang=this.value">
-              <option value="uk" selected>🇺🇦 Українська</option>
+              <option value="en" selected>🇬🇧 English</option>
               <option value="es">🇪🇸 Español</option>
             </select>
           </div>
@@ -749,7 +749,7 @@ const WOTD_LIST=[
 let words=[], seen=new Set(), favs=new Set(), cache={}, meta={}, prompt='', currentWord='';
 let tSec=0, tInt=null, speaking=false, voiceGender='female', speechRate=0.9;
 let voices=[], quiz={qs:[],idx:0,score:0};
-let appLang='uk';
+let appLang='en';
 let selText='';
 
 // ════════════════════════════════════════════════════════
@@ -1026,7 +1026,7 @@ function countWords() {
 
 function clearWords() { document.getElementById('words').value = ''; countWords(); }
 function parseWords(r) {
-  return [...new Set(r.split(/[\n,;. ]+/).map(w=>w.trim().toLowerCase()).filter(w=>w.length>1&&/^[a-z]/i.test(w)))].slice(0, MAX_WORDS);
+  return [...new Set(r.split(/[\n,;. ]+/).map(w=>w.trim().toLowerCase()).filter(w=>w.length>1&&/^\p{L}/u.test(w)))].slice(0, MAX_WORDS);
 }
 
 
@@ -1262,7 +1262,7 @@ async function xlate(w) {
   const key = appLang + ':' + w;
   if (cache[key]) return cache[key];
   try {
-    const r = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(w)}&langpair=en|${appLang}`);
+    const r = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(w)}&langpair=${appLang}|uk`);
     const d = await r.json();
     const t = d.responseData?.translatedText || w;
     cache[key] = t; return t;
@@ -1270,7 +1270,7 @@ async function xlate(w) {
 }
 async function xlateAny(text) {
   try {
-    const r = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text.slice(0, 200))}&langpair=en|${appLang}`);
+    const r = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text.slice(0, 200))}&langpair=${appLang}|uk`);
     const d = await r.json();
     return d.responseData?.translatedText || '';
   } catch { return ''; }
@@ -1299,7 +1299,9 @@ async function gen() {
   meta = { topic, length, level, reps, words };
 
   const ld = { A1:'Very simple sentences. Present tense only. Basic everyday vocabulary.', A2:'Simple sentences. Common vocabulary. Basic grammar.', B1:'Moderate complexity. Varied vocabulary. Some idioms.', B2:'Rich vocabulary. Complex sentences. Natural idioms.', C1:'Sophisticated vocabulary. Complex structures. Nuanced expression.' };
-  prompt = `You are an award-winning creative writer. Write a ${length}-word story in English at ${level} level about: ${topic}.
+  const LANGNAME = { en: 'English', es: 'Spanish' };
+  const storyLangName = LANGNAME[appLang] || 'English';
+  prompt = `You are an award-winning creative writer. Write a ${length}-word story ENTIRELY in ${storyLangName} (the title and the whole story must be in ${storyLangName}) at ${level} level about: ${topic}.
 
 STRUCTURE:
 - Line 1: Creative TITLE (just the title, no prefix)
