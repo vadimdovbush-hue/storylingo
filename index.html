@@ -750,6 +750,7 @@ let words=[], seen=new Set(), favs=new Set(), cache={}, meta={}, prompt='', curr
 let tSec=0, tInt=null, speaking=false, voiceGender='female', speechRate=0.9;
 let voices=[], quiz={qs:[],idx:0,score:0};
 let appLang='en';
+const XLATE_TARGET = { en: 'uk', es: 'id' }; // story language -> text translation language
 let selText='';
 
 // ════════════════════════════════════════════════════════
@@ -1262,7 +1263,7 @@ async function xlate(w) {
   const key = appLang + ':' + w;
   if (cache[key]) return cache[key];
   try {
-    const r = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(w)}&langpair=${appLang}|uk`);
+    const r = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(w)}&langpair=${appLang}|${XLATE_TARGET[appLang] || 'uk'}`);
     const d = await r.json();
     const t = d.responseData?.translatedText || w;
     cache[key] = t; return t;
@@ -1270,7 +1271,7 @@ async function xlate(w) {
 }
 async function xlateAny(text) {
   try {
-    const r = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text.slice(0, 200))}&langpair=${appLang}|uk`);
+    const r = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text.slice(0, 200))}&langpair=${appLang}|${XLATE_TARGET[appLang] || 'uk'}`);
     const d = await r.json();
     return d.responseData?.translatedText || '';
   } catch { return ''; }
