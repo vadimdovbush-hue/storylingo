@@ -492,6 +492,12 @@ hr.dv{max-width:780px;margin:0 auto 44px;border:none;border-top:1px solid var(--
               <option value="8">8× each word</option>
             </select>
           </div>
+          <div class="sg"><label>Translation & voice</label>
+            <select id="slang" onchange="appLang=this.value">
+              <option value="uk" selected>🇺🇦 Українська</option>
+              <option value="es">🇪🇸 Español</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -743,6 +749,7 @@ const WOTD_LIST=[
 let words=[], seen=new Set(), favs=new Set(), cache={}, meta={}, prompt='', currentWord='';
 let tSec=0, tInt=null, speaking=false, voiceGender='female', speechRate=0.9;
 let voices=[], quiz={qs:[],idx:0,score:0};
+let appLang='uk';
 let selText='';
 
 // ════════════════════════════════════════════════════════
@@ -1148,18 +1155,22 @@ function showToast(msg) {
 // ════════════════════════════════════════════════════════
 // AUDIO / VOICE
 // ════════════════════════════════════════════════════════
-function getBestVoice(gender) {
+function getBestVoice(gender, lang) {
   if (!voices.length) return null;
-  const enV = voices.filter(v => v.lang.startsWith('en'));
-  if (gender === 'female') return enV.find(v => /female|woman|samantha|karen|victoria|ava|allison|susan|zira/i.test(v.name)) || enV[0] || voices[0];
-  return enV.find(v => /male|man|daniel|alex|david|mark|fred|tom|james/i.test(v.name)) || enV[0] || voices[0];
+  const pref = { uk: 'uk', es: 'es', en: 'en' }[lang] || 'en';
+  let pool = voices.filter(v => v.lang.toLowerCase().startsWith(pref));
+  if (!pool.length) pool = voices.filter(v => v.lang.startsWith('en'));
+  if (!pool.length) return voices[0];
+  if (gender === 'female') return pool.find(v => /female|woman|samantha|karen|victoria|ava|allison|susan|zira|paulina|monica|helena|sabina/i.test(v.name)) || pool[0];
+  return pool.find(v => /male|man|daniel|alex|david|mark|fred|tom|james|jorge|diego|pablo|carlos/i.test(v.name)) || pool[0];
 }
 function speak(text, rate) {
   if (!window.speechSynthesis) return;
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'en-US'; u.rate = rate || speechRate;
-  const v = getBestVoice(voiceGender);
+  const langMap = { uk: 'uk-UA', es: 'es-ES' };
+  u.lang = langMap[appLang] || 'en-US'; u.rate = rate || speechRate;
+  const v = getBestVoice(voiceGender, appLang);
   if (v) u.voice = v;
   window.speechSynthesis.speak(u);
 }
@@ -1232,17 +1243,18 @@ async function api(p) {
 // TRANSLATE
 // ════════════════════════════════════════════════════════
 async function xlate(w) {
-  if (cache[w]) return cache[w];
+  const key = appLang + ':' + w;
+  if (cache[key]) return cache[key];
   try {
-    const r = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(w)}&langpair=en|uk`);
+    const r = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(w)}&langpair=en|${appLang}`);
     const d = await r.json();
     const t = d.responseData?.translatedText || w;
-    cache[w] = t; return t;
+    cache[key] = t; return t;
   } catch { return w; }
 }
 async function xlateAny(text) {
   try {
-    const r = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text.slice(0, 200))}&langpair=en|uk`);
+    const r = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text.slice(0, 200))}&langpair=en|${appLang}`);
     const d = await r.json();
     return d.responseData?.translatedText || '';
   } catch { return ''; }
