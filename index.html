@@ -1157,12 +1157,29 @@ function showToast(msg) {
 // ════════════════════════════════════════════════════════
 function getBestVoice(gender, lang) {
   if (!voices.length) return null;
-  const pref = { uk: 'uk', es: 'es', en: 'en' }[lang] || 'en';
-  let pool = voices.filter(v => v.lang.toLowerCase().startsWith(pref));
-  if (!pool.length) pool = voices.filter(v => v.lang.startsWith('en'));
-  if (!pool.length) return voices[0];
-  if (gender === 'female') return pool.find(v => /female|woman|samantha|karen|victoria|ava|allison|susan|zira|paulina|monica|helena|sabina/i.test(v.name)) || pool[0];
-  return pool.find(v => /male|man|daniel|alex|david|mark|fred|tom|james|jorge|diego|pablo|carlos/i.test(v.name)) || pool[0];
+  const prefs = {
+    en: ['Google US English', 'Google UK English Female', 'Samantha', 'Allison', 'Ava', 'Susan', 'Karen', 'Moira', 'Tessa'],
+    es: ['Google espa\u00f1ol', 'Google espa\u00f1ol de Estados Unidos', 'M\u00f3nica', 'Monica', 'Paulina', 'Marisol', 'Angelica'],
+    uk: ['Google \u0443\u043a\u0440\u0430\u0457\u043d\u0441\u044c\u043a\u0430', 'Lesya', 'Milena']
+  };
+  const key = (lang === 'es' || lang === 'uk') ? lang : 'en';
+  const norm = x => (x || '').toLowerCase();
+  // 1) best known female / natural voice, matched by name or voiceURI
+  for (const want of (prefs[key] || prefs.en)) {
+    const w = norm(want);
+    const hit = voices.find(v => norm(v.name) === w || norm(v.voiceURI) === w);
+    if (hit) return hit;
+  }
+  // 2) fallback: a real voice in the target language, prefer online/natural + female
+  const langPrefix = key === 'es' ? 'es' : (key === 'uk' ? 'uk' : 'en');
+  const bad = /eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|bells|organ|cellos|zarvox|trinoids|bad news|good news|bubbles|whisper|boing|wobble|jester|superstar|bahh|hysterical|vibrato|junior/i;
+  let pool = voices.filter(v => v.lang.toLowerCase().startsWith(langPrefix) && !bad.test(v.name) && !bad.test(v.voiceURI));
+  if (!pool.length) pool = voices.filter(v => v.lang.toLowerCase().startsWith('en') && !bad.test(v.name));
+  if (!pool.length) pool = voices.slice();
+  const online = pool.filter(v => v.localService === false);
+  const base = online.length ? online : pool;
+  const femaleRe = /female|woman|samantha|karen|victoria|ava|allison|susan|zira|paulina|monica|m\u00f3nica|helena|sabina|marisol|google/i;
+  return base.find(v => femaleRe.test(v.name) || femaleRe.test(v.voiceURI)) || base[0];
 }
 function speak(text, rate) {
   if (!window.speechSynthesis) return;
